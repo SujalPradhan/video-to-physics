@@ -1,0 +1,7 @@
+.venv/
+runs/
+out/
+__pycache__/
+models/*.task
+*.pyc
+.DS_Store

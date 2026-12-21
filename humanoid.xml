@@ -1,0 +1,187 @@
+<mujoco model="vtp_humanoid">
+  <!-- Simple 29-DoF humanoid for video-to-physics tracking.
+       z is up, the body faces +x, its left is +y. Zero pose = standing, arms down.
+       Every hinge is driven by a position servo with a torque limit, so the
+       simulated body can only do what human-scale joint torques allow.
+       The root (pelvis) is NOT actuated: balance must come from the legs. -->
+  <compiler angle="degree" autolimits="true"/>
+  <option timestep="0.005" integrator="implicitfast"/>
+  <size memory="20M"/>
+
+  <visual>
+    <global offwidth="1280" offheight="1280"/>
+    <quality shadowsize="4096"/>
+    <headlight ambient=".35 .35 .35" diffuse=".55 .55 .55" specular=".1 .1 .1"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".86 .87 .89" rgb2=".78 .79 .82" width="512" height="512" mark="edge" markrgb=".7 .7 .72"/>
+    <material name="grid" texture="grid" texrepeat="6 6" texuniform="true" reflectance=".05"/>
+    <material name="skin" rgba=".93 .72 .56 1"/>
+    <material name="shirt" rgba=".16 .42 .78 1"/>
+    <material name="pants" rgba=".2 .22 .28 1"/>
+    <material name="shoe" rgba=".95 .95 .95 1"/>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1=".97 .97 .99" rgb2=".80 .84 .90" width="256" height="256"/>
+  </asset>
+
+  <default>
+    <geom contype="1" conaffinity="0" condim="3" friction="1.0 .02 .002" solref=".008 1" solimp=".95 .99 .002"/>
+    <joint type="hinge" damping="2" armature=".02" limited="true"/>
+    <site size=".02" rgba="1 .3 .3 1" group="4"/>
+    <position kv="0"/>
+    <default class="leg"><joint damping="4"/><position kp="700" kv="45" forcerange="-320 320"/></default>
+    <default class="knee"><joint damping="4"/><position kp="650" kv="40" forcerange="-300 300"/></default>
+    <default class="ankle"><joint damping="2"/><position kp="350" kv="20" forcerange="-160 160"/></default>
+    <default class="spine"><joint damping="4"/><position kp="650" kv="40" forcerange="-260 260"/></default>
+    <default class="shoulder"><joint damping="1"/><position kp="180" kv="10" forcerange="-90 90"/></default>
+    <default class="elbow"><joint damping="1"/><position kp="110" kv="6" forcerange="-60 60"/></default>
+  </default>
+
+  <worldbody>
+    <light pos="1 -1 4" dir="-.2 .2 -1" diffuse=".5 .5 .5" castshadow="true"/>
+    <geom name="floor" type="plane" size="20 20 .1" material="grid" contype="0" conaffinity="1"/>
+    <camera name="front" pos="4.2 0 1.15" xyaxes="0 1 0 -.05 0 1" mode="trackcom" fovy="40"/>
+
+    <body name="pelvis" pos="0 0 0.915">
+      <freejoint name="root"/>
+      <site name="pelvis"/>
+      <geom name="pelvis" type="capsule" fromto="0 -.08 .03 0 .08 .03" size=".11" material="pants" mass="11"/>
+      <site name="l_hip" pos="0 .09 0"/>
+      <site name="r_hip" pos="0 -.09 0"/>
+
+      <body name="torso" pos="0 0 .1">
+        <joint name="spine_x" axis="1 0 0" range="-40 40" class="spine"/>
+        <joint name="spine_y" axis="0 1 0" range="-30 90" class="spine"/>
+        <joint name="spine_z" axis="0 0 1" range="-55 55" class="spine"/>
+        <geom name="belly" type="capsule" fromto="0 -.07 .06 0 .07 .06" size=".11" material="shirt" mass="8"/>
+        <geom name="chest" type="capsule" fromto="0 -.10 .27 0 .10 .27" size=".12" material="shirt" mass="14"/>
+        <geom name="neck" type="capsule" fromto="0 0 .38 0 0 .46" size=".05" material="skin" mass="1"/>
+        <site name="chest" pos="0 0 .3"/>
+        <site name="l_shoulder" pos="0 .19 .40"/>
+        <site name="r_shoulder" pos="0 -.19 .40"/>
+        <body name="head" pos="0 0 .58">
+          <geom name="head" type="ellipsoid" size=".095 .085 .115" material="skin" mass="5"/>
+          <geom name="hair" type="ellipsoid" pos="-.01 0 .035" size=".1 .09 .095" rgba=".15 .1 .07 1" mass=".01"/>
+          <site name="head" pos=".07 0 0"/>
+        </body>
+
+        <body name="l_upper_arm" pos="0 .19 .40">
+          <joint name="l_shoulder_y" axis="0 1 0" range="-190 70" class="shoulder"/>
+          <joint name="l_shoulder_x" axis="1 0 0" range="-40 190" class="shoulder"/>
+          <joint name="l_shoulder_z" axis="0 0 1" range="-90 90" class="shoulder"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -.27" size=".048" material="shirt" mass="2.2"/>
+          <body name="l_lower_arm" pos="0 0 -.29">
+            <joint name="l_elbow" axis="0 1 0" range="-155 0" class="elbow"/>
+            <site name="l_elbow"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -.24" size=".038" material="skin" mass="1.4"/>
+            <site name="l_wrist" pos="0 0 -.26"/>
+            <geom type="sphere" pos="0 0 -.30" size=".045" material="skin" mass=".5"/>
+          </body>
+        </body>
+        <body name="r_upper_arm" pos="0 -.19 .40">
+          <joint name="r_shoulder_y" axis="0 1 0" range="-190 70" class="shoulder"/>
+          <joint name="r_shoulder_x" axis="1 0 0" range="-190 40" class="shoulder"/>
+          <joint name="r_shoulder_z" axis="0 0 1" range="-90 90" class="shoulder"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -.27" size=".048" material="shirt" mass="2.2"/>
+          <body name="r_lower_arm" pos="0 0 -.29">
+            <joint name="r_elbow" axis="0 1 0" range="-155 0" class="elbow"/>
+            <site name="r_elbow"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -.24" size=".038" material="skin" mass="1.4"/>
+            <site name="r_wrist" pos="0 0 -.26"/>
+            <geom type="sphere" pos="0 0 -.30" size=".045" material="skin" mass=".5"/>
+          </body>
+        </body>
+      </body>
+
+      <body name="l_thigh" pos="0 .09 0">
+        <joint name="l_hip_y" axis="0 1 0" range="-135 35" class="leg"/>
+        <joint name="l_hip_x" axis="1 0 0" range="-30 70" class="leg"/>
+        <joint name="l_hip_z" axis="0 0 1" range="-50 50" class="leg"/>
+        <geom type="capsule" fromto="0 0 -.02 0 0 -.40" size=".068" material="pants" mass="8"/>
+        <body name="l_shin" pos="0 0 -.42">
+          <joint name="l_knee" axis="0 1 0" range="0 155" class="knee"/>
+          <site name="l_knee"/>
+          <geom type="capsule" fromto="0 0 -.02 0 0 -.38" size=".052" material="pants" mass="3.6"/>
+          <body name="l_foot" pos="0 0 -.42">
+            <joint name="l_ankle_y" axis="0 1 0" range="-50 50" class="ankle"/>
+            <joint name="l_ankle_x" axis="1 0 0" range="-30 30" class="ankle"/>
+            <site name="l_ankle"/>
+            <geom name="l_foot" type="box" pos=".05 0 -.045" size=".115 .048 .025" material="shoe" mass="1.1"/>
+            <site name="l_heel" pos="-.06 0 -.07"/>
+            <site name="l_toe" pos=".16 0 -.07"/>
+          </body>
+        </body>
+      </body>
+      <body name="r_thigh" pos="0 -.09 0">
+        <joint name="r_hip_y" axis="0 1 0" range="-135 35" class="leg"/>
+        <joint name="r_hip_x" axis="1 0 0" range="-70 30" class="leg"/>
+        <joint name="r_hip_z" axis="0 0 1" range="-50 50" class="leg"/>
+        <geom type="capsule" fromto="0 0 -.02 0 0 -.40" size=".068" material="pants" mass="8"/>
+        <body name="r_shin" pos="0 0 -.42">
+          <joint name="r_knee" axis="0 1 0" range="0 155" class="knee"/>
+          <site name="r_knee"/>
+          <geom type="capsule" fromto="0 0 -.02 0 0 -.38" size=".052" material="pants" mass="3.6"/>
+          <body name="r_foot" pos="0 0 -.42">
+            <joint name="r_ankle_y" axis="0 1 0" range="-50 50" class="ankle"/>
+            <joint name="r_ankle_x" axis="1 0 0" range="-30 30" class="ankle"/>
+            <site name="r_ankle"/>
+            <geom name="r_foot" type="box" pos=".05 0 -.045" size=".115 .048 .025" material="shoe" mass="1.1"/>
+            <site name="r_heel" pos="-.06 0 -.07"/>
+            <site name="r_toe" pos=".16 0 -.07"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="spine_x" joint="spine_x" class="spine"/>
+    <position name="spine_y" joint="spine_y" class="spine"/>
+    <position name="spine_z" joint="spine_z" class="spine"/>
+    <position name="l_shoulder_y" joint="l_shoulder_y" class="shoulder"/>
+    <position name="l_shoulder_x" joint="l_shoulder_x" class="shoulder"/>
+    <position name="l_shoulder_z" joint="l_shoulder_z" class="shoulder"/>
+    <position name="l_elbow" joint="l_elbow" class="elbow"/>
+    <position name="r_shoulder_y" joint="r_shoulder_y" class="shoulder"/>
+    <position name="r_shoulder_x" joint="r_shoulder_x" class="shoulder"/>
+    <position name="r_shoulder_z" joint="r_shoulder_z" class="shoulder"/>
+    <position name="r_elbow" joint="r_elbow" class="elbow"/>
+    <position name="l_hip_y" joint="l_hip_y" class="leg"/>
+    <position name="l_hip_x" joint="l_hip_x" class="leg"/>
+    <position name="l_hip_z" joint="l_hip_z" class="leg"/>
+    <position name="l_knee" joint="l_knee" class="knee"/>
+    <position name="l_ankle_y" joint="l_ankle_y" class="ankle"/>
+    <position name="l_ankle_x" joint="l_ankle_x" class="ankle"/>
+    <position name="r_hip_y" joint="r_hip_y" class="leg"/>
+    <position name="r_hip_x" joint="r_hip_x" class="leg"/>
+    <position name="r_hip_z" joint="r_hip_z" class="leg"/>
+    <position name="r_knee" joint="r_knee" class="knee"/>
+    <position name="r_ankle_y" joint="r_ankle_y" class="ankle"/>
+    <position name="r_ankle_x" joint="r_ankle_x" class="ankle"/>
+  </actuator>
+
+  <sensor>
+    <framepos name="pelvis" objtype="site" objname="pelvis"/>
+    <framepos name="chest" objtype="site" objname="chest"/>
+    <framepos name="head" objtype="site" objname="head"/>
+    <framepos name="l_shoulder" objtype="site" objname="l_shoulder"/>
+    <framepos name="r_shoulder" objtype="site" objname="r_shoulder"/>
+    <framepos name="l_elbow" objtype="site" objname="l_elbow"/>
+    <framepos name="r_elbow" objtype="site" objname="r_elbow"/>
+    <framepos name="l_wrist" objtype="site" objname="l_wrist"/>
+    <framepos name="r_wrist" objtype="site" objname="r_wrist"/>
+    <framepos name="l_hip" objtype="site" objname="l_hip"/>
+    <framepos name="r_hip" objtype="site" objname="r_hip"/>
+    <framepos name="l_knee" objtype="site" objname="l_knee"/>
+    <framepos name="r_knee" objtype="site" objname="r_knee"/>
+    <framepos name="l_ankle" objtype="site" objname="l_ankle"/>
+    <framepos name="r_ankle" objtype="site" objname="r_ankle"/>
+    <framepos name="l_toe" objtype="site" objname="l_toe"/>
+    <framepos name="r_toe" objtype="site" objname="r_toe"/>
+    <framepos name="l_heel" objtype="site" objname="l_heel"/>
+    <framepos name="r_heel" objtype="site" objname="r_heel"/>
+    <subtreecom name="com" body="pelvis"/>
+    <framezaxis name="torso_up" objtype="body" objname="torso"/>
+    <framexaxis name="pelvis_fwd" objtype="body" objname="pelvis"/>
+  </sensor>
+</mujoco>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video to physics</title>
+<meta name="claude:search" content="Opens with a 90-second narrated explainer video. A results page for a physical AI demo: real videos of people dancing, doing jumping jacks and tai chi, each shown beside a MuJoCo simulated body that re-performs the move with real physics. Viewers watch side-by-side clips, see accuracy figures per clip and read how the video-to-physics pipeline works. Similar to a motion capture or physics-based character animation showcase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--soft:light-dark(#4a5b72,#a9b7c9);--sky:#4fb3e8;--band:light-dark(#4fb3e8,#123552);--bandink:light-dark(#0b1a2c,#f2f7fc);--line:light-dark(#dde6ef,#22384f);--card:light-dark(#f5f9fc,#102235);--acc:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:600;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-bottom:14px}
+h3{font-size:20px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:var(--bandink);padding:36px 0 28px}
+header p{max-width:68ch;margin:14px 0 0;font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+.fig b{display:block;font:600 clamp(28px,4vw,42px)/1 Outfit,sans-serif}
+.fig span{font-size:14px;display:block;margin-top:6px}
+.fig.hi b{color:light-dark(#0b1a2c,#ffb27a)}
+.hero{background:var(--band);padding:0 0 34px}
+video{width:100%;display:block;border-radius:10px;background:#0b1726}
+.hero video{box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.cap{color:var(--bandink);font-size:14px;margin-top:10px}
+section{padding:40px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.clip h3{margin:12px 0 4px}
+.clip p{margin:0;color:var(--soft);font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 6px;font-size:15px}
+.stats b{color:var(--ink)}
+.ok{color:light-dark(#0f7a3d,#6fdc9a);font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.step{background:var(--card);border-radius:10px;padding:18px}
+.step h3{font-size:18px;margin-bottom:6px}
+.step p{margin:0;font-size:15px;color:var(--soft)}
+.step .t{display:block;font-size:13px;color:var(--soft);margin-top:10px}
+.bar{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sky)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
+ul{padding-left:20px;margin:8px 0}li{margin:6px 0}
+.mark{color:var(--acc);font-weight:600}
+.small{font-size:14px;color:var(--soft)}
+footer{padding:28px 0 40px;border-top:1px solid var(--line)}
+@media(max-width:860px){.figs,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.grid,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){video{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>A simulated body copies real filmed moves, and keeps its balance</h1>
+    <p>Each clip below is a real video of a person, read by Google's MediaPipe and re-performed by a 72 kg humanoid in MuJoCo. Nothing holds the body up: it balances on its own feet with human-scale joint strength. No mocap suit, no GPU, no purchase.</p>
+    <div class="figs">
+      <div class="fig"><b>4</b><span>real clips tested (2 shown here)</span></div>
+      <div class="fig hi"><b>0</b><span>falls</span></div>
+      <div class="fig"><b>8–16 cm</b><span>body-shape gap to the target pose</span></div>
+      <div class="fig"><b>1.5–4.2 cm</b><span>hip height gap per clip</span></div>
+    </div>
+  </div>
+</header>
+<div class="hero">
+  <div class="wrap">
+    <video src="videos/explainer.mp4" controls playsinline preload="metadata"></video>
+    <div class="cap">Start here: the 90-second narrated explainer. Tap play, sound on. The clips below are the raw results.</div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section>
+    <h2>Every clip, side by side</h2>
+    <div class="grid" id="clips"></div>
+  </section>
+
+  <section>
+    <h2>How it works, in four steps on an ordinary CPU</h2>
+    <div class="steps" id="steps"></div>
+    <p class="small">Times are for the 12 s studio dance on a 4-core cloud machine (133 s in total). An Apple M4 Mac has more cores, so it should be at least as quick.</p>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2>Where physics overruled the video</h2>
+      <ul>
+        <li><b>Feet stay planted.</b> Video poses skate and float; the copy only moves a foot by stepping.</li>
+        <li><b>Balance comes first.</b> When the video pose would tip over, the planner bends the hips and ankles to stay up, so the copy can differ from the green target.</li>
+        <li><b>Strength limits.</b> Every joint has a human-scale torque cap (about 320 Nm at the hip), so the copy can't do what real muscles couldn't.</li>
+        <li><b>Jumps are smaller.</b> In the jumping jacks the copy barely leaves the floor: the video gives a rough idea of jump height, and the planner plays it safe.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What's hard, and what's next</h2>
+      <ul>
+        <li><b>Depth from one camera</b> is the biggest error. The body's heading wobbles, which is why the copy sometimes turns while the person faces the camera.</li>
+        <li><b>Next: game fighters.</b> Export the physics motion as fighter animations, or use the same controller so fighters recover from hits instead of flopping.</li>
+        <li><b>Next: real time.</b> Train one tracking policy on many clips (ProtoMotions style) so it copies new moves live.</li>
+        <li><b>Next: a robot.</b> Swap the humanoid for a real robot model (for example Unitree G1) to get motions a robot can actually perform.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap small">
+    <p><b>Clips.</b> Living-room dance: video by Artem Podrez on Pexels (Pexels licence), as shipped in Google's TensorFlow.js models repo. Jumping jacks: footage shared by Coach Bobby Bluford on YouTube under CC BY, as shipped in Google's TensorFlow Model Garden. Scripted routine: a mannequin rendered for testing. We also ran a tai chi clip and a studio dance with no falls; they aren't shown because their filmers aren't credited.</p>
+    <p><b>Code.</b> Everything is in this page's GitHub repository: <a href="https://github.com/SujalPradhan/video-to-physics">github.com/SujalPradhan/video-to-physics</a>. Built with MediaPipe Pose, MuJoCo and a Kokoro-82M voiceover.</p>
+  </footer>
+
+<script>
+{
+  const clips = [
+    {v:"pexels_dance", t:"Living-room dance", d:"A short free-style dance. The closest match of the set: the person faces the camera and stays in frame.", s:"4 s at 10 fps", p:"7.8", h:"1.5"},
+    {v:"jumping_jacks", t:"Jumping jacks", d:"Arms overhead and legs apart on each jump. The arms match well; the copy keeps its jumps low to stay balanced.", s:"6 s at 8 fps", p:"12.3", h:"3.9"},
+    {v:"test_routine", t:"Test routine (rendered)", d:"My self-made test: squat, jumping jacks, front kick and wave. Because it's rendered, the true joint angles are known: the video read was within 15.5 cm.", s:"11 s at 30 fps", p:"11.5", h:"2.6"},
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  document.getElementById("clips").innerHTML = clips.map(c => `
+    <div class="clip">
+      <video src="videos/${esc(c.v)}.mp4" muted loop playsinline controls preload="metadata"></video>
+      <h3>${esc(c.t)}</h3>
+      <div class="stats"><span class="ok">Kept its balance</span><span><b>${esc(c.p)} cm</b> shape gap</span><span><b>${esc(c.h)} cm</b> hip height gap</span><span>${esc(c.s)}</span></div>
+      <p>${esc(c.d)}</p>
+    </div>`).join("");
+
+  const steps = [
+    {h:"1. See", p:"MediaPipe Pose finds 33 body points in every frame.", t:23},
+    {h:"2. Interpret", p:"Points become joint angles: bone directions, depth rebuilt from bone lengths, left/right mix-ups undone, feet planted.", t:2},
+    {h:"3. Act", p:"Every 20 ms a planner tries 64 small tweaks in parallel physics copies, 0.5 s ahead, and keeps the one that stays upright and closest to the move.", t:56},
+    {h:"4. Show", p:"The video with its skeleton beside the physics body and its green target.", t:52},
+  ];
+  const max = Math.max(...steps.map(s => s.t));
+  document.getElementById("steps").innerHTML = steps.map(s => `
+    <div class="step"><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p>
+    <span class="t">${s.t} s</span><div class="bar"><i style="width:${(100 * s.t / max).toFixed(0)}%"></i></div></div>`).join("");
+
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause();
+  }), {threshold: 0.4});
+  document.querySelectorAll("#clips video").forEach(v => io.observe(v));
+}
+</script>
+</body>
+</html>
